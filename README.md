@@ -6,13 +6,19 @@ Dignity AI is a voice-controlled care robotics prototype. Two SO-101 arms share 
 
 The experiment uses a printed model and simulated soil. It is intended for supervised bench testing only. Never run this routine on a person.
 
+## Main demo
+
+**[Watch Dignity AI on YouTube · A care robot that asks before it touches](https://www.youtube.com/watch?v=aTa7b7t9HdM)**
+
+<a href="https://www.youtube.com/watch?v=aTa7b7t9HdM"><img src="https://i.ytimg.com/vi/aTa7b7t9HdM/maxresdefault.jpg" alt="Watch the Dignity AI main demo by Zezhong Zhang on YouTube" width="800"></a>
+
 ## Simulation results
 
-[Watch the 41-second demo](simulation-results/Dignity-Clean.mp4) · [See the timeline and outcome](simulation-results/)
+[Watch the 41-second simulation on YouTube](https://www.youtube.com/watch?v=MDYP346xzS0) · [Original MP4](simulation-results/Dignity-Clean.mp4) · [Timeline and outcome](simulation-results/)
 
-[![Care Console showing a simulated wet-wipe pass and three camera views](simulation-results/preview.jpg)](simulation-results/Dignity-Clean.mp4)
+<a href="https://www.youtube.com/watch?v=MDYP346xzS0"><img src="simulation-results/preview.jpg" alt="Watch the simulated wet-wipe pass with three camera views" width="400"></a>
 
-During a wiping pass, the operator types “Wait, it hurts.” The simulator pauses and waits for permission to continue. Watch the right arm resume with a gentler setting, discard the wipe and return to its parking position. This recording uses the local rules planner with voice off.
+At [0:23](https://www.youtube.com/watch?v=MDYP346xzS0&t=23s), the operator selects **Wait, it hurts**. The right arm pulls back and waits. At [0:29](https://www.youtube.com/watch?v=MDYP346xzS0&t=29s), the operator selects **Continue**. The arm resumes with a gentler setting, discards the wipe and parks. This simulation uses the local rules planner with voice off.
 
 ## Run the simulation
 
