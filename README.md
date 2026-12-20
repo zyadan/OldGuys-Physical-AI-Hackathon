@@ -10,7 +10,7 @@ The experiment uses a printed model and simulated soil. It is intended for super
 
 **[Watch Dignity AI on YouTube · A care robot that asks before it touches](https://www.youtube.com/watch?v=aTa7b7t9HdM)**
 
-<a href="https://www.youtube.com/watch?v=aTa7b7t9HdM"><img src="https://i.ytimg.com/vi/aTa7b7t9HdM/maxresdefault.jpg" alt="Watch the Dignity AI main demo by Zezhong Zhang on YouTube" width="800"></a>
+<a href="https://www.youtube.com/watch?v=aTa7b7t9HdM"><img src="https://i.ytimg.com/vi/aTa7b7t9HdM/maxresdefault.jpg" alt="Watch the Dignity AI main demo on YouTube" width="800"></a>
 
 ## Simulation results
 
