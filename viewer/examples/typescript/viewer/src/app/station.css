@@ -1,0 +1,248 @@
+.station-side {
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  padding-top: 8px;
+}
+.station-side select {
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 7px 9px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.station-side button {
+  width: 100%;
+}
+.station,
+.station-camera {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.station {
+  margin: 16px 0 22px;
+  padding: 16px 18px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.station-main,
+.station-title,
+.station-info,
+.station-arm,
+.station-frame,
+.station-frame form,
+.station-frame label,
+.station-origin,
+.station-heading,
+.station-camera header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.station h2,
+.station strong,
+.station-frame label {
+  color: var(--ink);
+}
+.station-title {
+  margin-inline-end: auto;
+  line-height: 1.6;
+}
+.station-title svg,
+.station-origin svg {
+  color: var(--positive);
+}
+.station-title h2 {
+  font-size: 17px;
+}
+.station-switch {
+  display: flex;
+  padding: 3px;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.station-switch button {
+  flex: 1;
+  white-space: nowrap;
+  padding: 6px 17px;
+  border-radius: 7px;
+  font-weight: 600;
+}
+.station button:enabled,
+.station-camera select:where(:enabled) {
+  cursor: pointer;
+}
+.station-switch button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-on);
+}
+.station-switch button[aria-pressed="false"]:hover:enabled {
+  background: var(--surface);
+}
+.station-info {
+  gap: 6px 20px;
+  margin-top: 12px;
+}
+.station-info > span:where(:last-child) {
+  margin-inline-start: auto;
+}
+.station-arm {
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.station-arm i {
+  border-radius: 50%;
+  width: 8px;
+  height: 8px;
+  background: var(--input-edge);
+}
+.station-arm[data-fresh="true"] i {
+  background: var(--positive);
+}
+.station-frame {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 13px;
+  gap: 10px 22px;
+}
+.station-frame form {
+  gap: 7px;
+}
+.station-frame label {
+  font-size: 13px;
+}
+.station-frame input,
+.station-camera select {
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+.station-frame input {
+  width: 84px;
+  color: var(--ink);
+}
+.station-frame details {
+  margin-inline-start: auto;
+}
+.station-frame details[open] {
+  width: 100%;
+  margin-top: 4px;
+}
+.station-frame p,
+.station > p,
+.station-cameras p {
+  margin: 7px 0 0;
+}
+.station [role="alert"],
+.station-cameras [role="alert"] {
+  color: var(--danger);
+}
+.station-frame button:not([data-slot]) {
+  text-decoration: underline;
+}
+.station-heading,
+.station-camera header {
+  justify-content: space-between;
+  font-size: 12px;
+}
+.station-heading span,
+.station-camera header span {
+  color: var(--muted);
+}
+.station-grid {
+  margin-top: 12px;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr 1.18fr 1fr;
+  align-items: stretch;
+}
+.station-camera {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+.station-camera header {
+  padding: 11px 12px;
+}
+.station-camera h3 {
+  font-size: 14px;
+}
+.station-camera .camera-view {
+  border: none;
+  border-radius: 0;
+  flex: 1;
+  display: flex;
+}
+.station-camera .camera-picture {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+}
+.station-camera .camera-picture img,
+.station-camera .camera-picture video {
+  position: absolute;
+  inset: 0;
+}
+.station-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--media-ink);
+  font-size: 12px;
+}
+.station-camera select {
+  font-size: 12px;
+  margin: 9px;
+  max-width: calc(100% - 18px);
+  text-overflow: ellipsis;
+}
+.station-camera select:disabled {
+  color: var(--muted);
+}
+.station-camera .camera-picture button {
+  opacity: 0;
+}
+.station-camera .camera-picture:hover button,
+.station-camera .camera-picture button:focus-visible {
+  opacity: 1;
+}
+@container viewer-content (max-width: 45rem) {
+  .station-switch {
+    order: 3;
+    width: 100%;
+  }
+  .station-switch button {
+    padding: 7px 4px;
+  }
+  .station-info > span:where(:last-child),
+  .station-frame details {
+    margin-inline-start: 0;
+  }
+  .station-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .station-camera .camera-picture button {
+    opacity: 1;
+  }
+  .station-camera .camera-picture {
+    aspect-ratio: 16 / 9;
+  }
+}
+
+.station-camera .camera-fallback-label {
+  color: var(--media-ink);
+  background: var(--media-control);
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 11px;
+}

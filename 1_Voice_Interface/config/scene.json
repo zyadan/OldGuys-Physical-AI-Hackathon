@@ -1,0 +1,128 @@
+{
+  "_about": "SO-101 workstation in millimetres. The origin is the right base (hi). X points forward, Y left and Z up. The left base (ze) is at Y = 292 mm. Object coordinates are estimates. Measure the setup before hardware use.",
+  "_layout": "Left to right as the operator sees it: the supplies (one sponge, then the wet wipes, in a row running forward) to the left of the left arm; the left arm; the orange hand-over tray between the two arms; the right arm; the blue waste box to the right of the right arm. The model stands further forward, between the tray and the waste box.",
+  "_flow": "V4 fixed sequence with two arms and four reports. Use prompt for a free-form brief or omit flow for the checked routine.",
+  "flow": "fixed",
+  "bases": {
+    "left": [
+      0,
+      292,
+      0
+    ],
+    "right": [
+      0,
+      0,
+      0
+    ]
+  },
+  "park": {
+    "left": [
+      150,
+      292,
+      140
+    ],
+    "right": [
+      150,
+      0,
+      140
+    ]
+  },
+  "_home": "Example rest angles in degrees for shoulder pan, shoulder lift, elbow flex, wrist flex and wrist roll. Verify against the calibrated robot before use.",
+  "home": {
+    "left": [
+      7.8,
+      -102.4,
+      90.2,
+      70.2,
+      -85.9
+    ],
+    "right": [
+      -3.2,
+      -108.7,
+      90.2,
+      55.4,
+      -97.8
+    ]
+  },
+  "tray": {
+    "_about": "Both boxes have their long sides along X. The left arm puts the sponge, and later each wipe, into it; the right arm takes them out.",
+    "color": "orange",
+    "center": [
+      215,
+      117
+    ],
+    "size": [
+      150,
+      100
+    ],
+    "height": 50
+  },
+  "wasteBox": {
+    "_about": "The used sponge and every used wipe end here.",
+    "color": "blue",
+    "center": [
+      195,
+      -135
+    ],
+    "size": [
+      140,
+      100
+    ],
+    "height": 50
+  },
+  "sponge": {
+    "_about": "supply is where the fresh sponge lies, for the left arm to pick up.",
+    "size": [
+      90,
+      60,
+      30
+    ],
+    "reach": 45,
+    "holdOpening": 0.35,
+    "supply": [
+      170,
+      359
+    ]
+  },
+  "wipes": {
+    "_about": "count fresh wipes lie in a row that runs forward (along X): the first at supply, the next ones spacing further forward. They are taken in that order.",
+    "count": 1,
+    "supply": [
+      220,
+      364
+    ],
+    "spacing": 45,
+    "size": [
+      45,
+      45
+    ],
+    "top": 20,
+    "reach": 20,
+    "holdOpening": 0.1
+  },
+  "model": {
+    "_about": "pose side: the person lies on their side; the cleft is a horizontal groove on the vertical face toward the arms. cleftX is the X of that face, cleftZ the height of the groove. The groove runs along Y; strokes go from cleftStartY to cleftEndY. size is [depth along X, width along Y, height].",
+    "pose": "side",
+    "cleftX": 290,
+    "cleftZ": 130,
+    "cleftStartY": -20,
+    "cleftEndY": -110,
+    "size": [
+      110,
+      180,
+      220
+    ]
+  },
+  "cameras": {
+    "left": "left_wrist",
+    "mid": "overview",
+    "right": "right_wrist"
+  },
+  "limits": {
+    "_about": "V4 uses one sponge stroke and three continuous wet wipe round trips. No repeat round.",
+    "maxRounds": 1,
+    "roughStrokes": 1,
+    "fineStrokes": 3,
+    "fineRoundTrips": 3
+  }
+}

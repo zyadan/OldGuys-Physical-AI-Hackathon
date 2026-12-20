@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dignity AI · Care Console</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="header-main">
+        <h1>Dignity AI <span>Care Console</span></h1>
+        <div class="modes" id="modes" role="group" aria-label="Control mode for this tab">
+          <button type="button" data-mode="sim" aria-pressed="false" disabled>
+            <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5 18 6v8l-8 4.5L2 14V6zM2 6l8 4.5L18 6M10 10.5v8"/></svg>
+            Simulation
+          </button>
+          <button type="button" data-mode="real" aria-pressed="false" disabled>
+            <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 18h12M5 18v-3h6v3M6 15 3.5 8M10 15 7.5 8M7 5l6-2 2 3-7 3M15 6l1 3m-2 3-1-2 3-1 2 2-1 2"/><circle cx="5.5" cy="6.5" r="2.5"/></svg>
+            Real arms
+          </button>
+        </div>
+      </div>
+      <div class="pills">
+        <span class="pill" id="pill-voice">Voice: not connected</span>
+        <button type="button" class="pill" id="pill-brain" aria-expanded="false" aria-controls="planner-panel" disabled>
+          <span id="planner-label">Planner: …</span>
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <form id="planner-panel" aria-label="OpenAI planner settings" hidden>
+          <div class="planner-heading"><strong>OpenAI planner</strong><span id="planner-mode"></span></div>
+          <label for="planner-model">Model</label>
+          <select id="planner-model" required></select>
+          <label for="planner-effort">Reasoning effort</label>
+          <select id="planner-effort" required aria-describedby="effort-note"></select>
+          <p class="hint" id="effort-note"></p>
+          <p class="hint" id="planner-scope"></p>
+          <p id="planner-error" role="alert" hidden></p>
+          <div class="planner-actions">
+            <button type="button" id="planner-local" hidden>Use local rules</button>
+            <button type="button" id="planner-cancel">Cancel</button>
+            <button type="submit" class="primary" id="planner-apply">Apply</button>
+          </div>
+        </form>
+        <span class="pill" id="pill-robot">Arms: …</span>
+        <span class="pill phase" id="phase" title="No task is running. Check Connection for arm status.">Idle</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel scene">
+        <div class="conn" id="conn" role="group" aria-label="Connection and arm status">
+          <div class="conn-row">
+            <strong>Connection</strong>
+            <span class="chip" id="c-server">RUA server</span>
+            <span class="chip" id="c-controller">Controller</span>
+            <span class="chip" id="c-cam-left">Left wrist cam</span>
+            <span class="chip" id="c-cam-mid">Overview cam</span>
+            <span class="chip" id="c-cam-right">Right wrist cam</span>
+            <button id="connect" class="primary" hidden title="Reconnects the controller, reopens cameras that have stopped, and switches both arms on. Faults are never cleared automatically. Make sure both arms are resting safely first.">Connect arms and cameras</button>
+            <button id="release" hidden title="Stops whatever is running and switches both arms' motors off. The arms go limp where they are: use it when a servo reports a fault or runs hot, or at the end of a session, with the arms resting or held by hand.">Motors off</button>
+          </div>
+          <div class="conn-row arms">
+            <span class="armbox" id="a-left"><b>Left arm</b><span class="mode">…</span><span class="num"></span></span>
+            <span class="armbox" id="a-right"><b>Right arm</b><span class="mode">…</span><span class="num"></span></span>
+          </div>
+          <div class="conn-msg" id="conn-msg" hidden></div>
+        </div>
+        <div class="cams">
+          <figure id="fig-left">
+            <canvas id="wrist-left" class="wrist-view" aria-label="Simulated left wrist camera" hidden></canvas>
+            <img id="cam-left" alt="Left wrist camera" />
+            <figcaption>Left wrist camera</figcaption>
+          </figure>
+          <figure id="fig-mid">
+            <img id="cam-mid" alt="Overview camera" />
+            <button id="d405-preview" type="button" hidden aria-label="Enlarge simulated D405 view" title="Enlarge simulated D405 view">
+              <canvas id="d405" aria-label="Simulated D405 view"></canvas>
+            </button>
+            <figcaption>Overview · RealSense D405</figcaption>
+          </figure>
+          <figure id="fig-right">
+            <canvas id="wrist-right" class="wrist-view" aria-label="Simulated right wrist camera" hidden></canvas>
+            <img id="cam-right" alt="Right wrist camera" />
+            <figcaption>Right wrist camera</figcaption>
+          </figure>
+        </div>
+        <div class="tabs" id="view-tabs" role="tablist">
+          <button type="button" data-view="v3d" id="view-3d" class="on">Arms 3D</button>
+          <button type="button" data-view="vtop">Top view</button>
+          <button type="button" data-view="vflow">System diagram</button>
+        </div>
+        <div class="canvas-wrap">
+          <div class="view" id="v3d">
+            <div id="viewpoints" role="group" aria-label="Simulation views" hidden>
+              <button type="button" data-focus="station">Full view</button>
+              <button type="button" data-focus="model">Model close-up</button>
+              <button type="button" data-focus="supplies">Supplies</button>
+            </div>
+            <canvas id="arms3d" aria-label="3D view of both arms and the workstation"></canvas>
+            <p class="hint" id="arms3d-note">Loading…</p>
+          </div>
+          <div class="view" id="vtop" hidden>
+            <canvas id="sim" width="720" height="410" aria-label="Top view of the workstation and a close-up of the cleft"></canvas>
+          </div>
+          <div class="view" id="vflow" hidden>
+            <div id="flow"></div>
+            <p class="hint">Green = working, red = not connected, amber = needs attention, pulsing = busy right now, grey = not in use. Hover a box for the full text.</p>
+          </div>
+          <div class="badge" id="badge" hidden></div>
+        </div>
+        <div class="now" id="now" role="status" hidden></div>
+      </section>
+
+      <section class="panel stepsp">
+        <h2>Time per step <span class="sub" id="steps-total"></span></h2>
+        <div class="steps-wrap">
+          <table class="steps">
+            <thead>
+              <tr><th>#</th><th>Subtask</th><th title="How long this planner call took">Think</th><th title="How long RUA took to run the job">Move</th><th title="Input tokens (of which cached) / output tokens">Tokens in (cached) / out</th><th title="What the step did and the planner's memo">Action and notes</th></tr>
+            </thead>
+            <tbody id="steps"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel side">
+        <h2 id="plan-title">Subtasks</h2>
+        <ol id="plan" class="plan"></ol>
+        <h2>Task state</h2>
+        <dl id="facts" class="facts"></dl>
+        <h2>Latency</h2>
+        <dl class="facts">
+          <dt title="From hearing a stop word to the arms being still. No model is involved.">Emergency stop</dt>
+          <dd id="m-reflex">—</dd>
+          <dt title="Median time the planner takes to decide one step">Planning (median)</dt>
+          <dd id="m-brain">—</dd>
+          <dt title="From the end of the user's sentence to the planner's decision about it">Said → decided</dt>
+          <dd id="m-heard">—</dd>
+          <dt title="From handing a line to the voice model to it starting to speak">Voice start</dt>
+          <dd id="m-voice">—</dd>
+        </dl>
+        <div class="thinking" id="thinking" hidden>The planner is thinking…</div>
+      </section>
+
+      <section class="panel talk">
+        <h2>Conversation</h2>
+        <div id="captions" class="captions"></div>
+        <h2>Event log</h2>
+        <div id="log" class="log"></div>
+      </section>
+    </main>
+
+    <dialog id="d405-dialog" aria-label="D405 Overview">
+      <div><strong>D405 · Simulated view</strong><button id="d405-close" type="button">Close</button></div>
+      <canvas id="d405-large" width="640" height="480"></canvas>
+      <p class="hint">The fixed camera points at the groove. Its position is estimated from photos and has not been calibrated.</p>
+    </dialog>
+    <footer>
+      <div class="row">
+        <button id="stop" class="stop" title="Shortcut: Space or Esc">■ STOP</button>
+        <div class="group">
+          <label class="switch" title="Off: no microphone and no spoken replies. You type the request, the robot's lines appear as text, and everything else works the same.">
+            <input type="checkbox" id="voice-switch" checked />
+            <span id="voice-switch-label">Voice on</span>
+          </label>
+          <span class="sep"></span>
+          <span class="group" id="voice-controls">
+            <button id="live-toggle" class="primary">Connect voice (GPT-Live, full duplex)</button>
+            <button id="mic" disabled>Mute microphone</button>
+            <span class="sep"></span>
+            <button id="local-toggle" title="The browser's own speech recognition and read-aloud. Half duplex; only a stand-in for when GPT-Live is not available.">Browser voice (stand-in)</button>
+          </span>
+          <span id="voice-status" class="status"></span>
+        </div>
+        <div class="group right">
+          <button id="inject-pick" title="Makes the next grasp miss, to see how the planner notices and recovers">Simulate: next grasp misses</button>
+          <button id="reset">Reset scene</button>
+        </div>
+      </div>
+      <div class="row">
+        <form id="say-form" class="say">
+          <input id="text" autocomplete="off" placeholder="Type here instead of speaking and press Enter. It goes the same way as voice." />
+          <button type="submit">Send</button>
+        </form>
+        <div class="group phrases" id="phrases">
+          <button data-say="Please clean me up">Start cleaning</button>
+          <button data-say="Yes, go ahead">Go ahead</button>
+          <button data-say="A bit gentler please">Gentler</button>
+          <button data-say="Wait, it hurts">Wait, it hurts</button>
+          <button data-say="Stop">Stop</button>
+          <button data-say="Okay, continue">Continue</button>
+          <button data-say="That's enough">That's enough</button>
+          <button data-say="Go to the home position">Go home</button>
+        </div>
+      </div>
+    </footer>
+
+    <audio id="audio" autoplay></audio>
+    <script type="importmap">{ "imports": { "three": "/three/three.module.js" } }</script>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

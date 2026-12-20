@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>双臂标定向导</title>
+<style>
+:root{--ink:#1f2d36;--muted:#62737d;--line:#dbe3e7;--bg:#f3f6f7;--card:#fff;--go:#0f766e;--warn:#b45309;--bad:#b91c1c;--ze:#1d4ed8;--ran:#c2410c;--d405:#047857}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"PingFang SC",sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:14px 22px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+h1{font-size:19px;margin:0;font-weight:650}
+.tag{font-size:12px;padding:3px 9px;border-radius:99px;background:#fef3c7;color:#92400e}
+.busy{margin-left:auto;color:var(--muted);font-size:14px}
+button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:8px 14px;cursor:pointer}
+button.go{background:var(--go);border-color:var(--go);color:#fff;font-weight:600}
+button.stop{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:700;padding:9px 20px}
+button.danger{border-color:#f0b4b4;color:var(--bad)}
+button:disabled{opacity:.45;cursor:not-allowed}
+main{display:grid;grid-template-columns:minmax(330px,400px) 1fr;gap:18px;padding:18px 22px;max-width:1500px;margin:auto}
+@media(max-width:980px){main{grid-template-columns:1fr}}
+.step{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:14px 16px;margin-bottom:12px}
+.step.now{border-color:var(--go);box-shadow:0 0 0 3px #0f766e1f}
+.step h2{font-size:15.5px;margin:0 0 4px;display:flex;align-items:center;gap:9px}
+.dot{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:#e6ecef;color:var(--muted)}
+.done .dot{background:var(--go);color:#fff}
+.running .dot{background:#fde68a;color:#78350f}
+.step p{margin:4px 0 8px;color:var(--muted);font-size:14px}
+.step .msg{color:var(--ink);font-size:14px;margin:6px 0}
+.step .msg.warn{color:var(--warn)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.bar{height:7px;background:#e6ecef;border-radius:9px;overflow:hidden;margin:8px 0 2px}
+.bar i{display:block;height:100%;background:var(--go);width:0;transition:width .3s}
+.cams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:700px){.cams{grid-template-columns:1fr}}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+figcaption{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-weight:600;font-size:14px}
+figcaption small{font-weight:500;font-size:12.5px;color:var(--muted)}
+figcaption small.ok{color:var(--go)}
+.shot{position:relative;aspect-ratio:4/3;background:#10181d}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.shot span{position:absolute;inset:0;display:grid;place-items:center;color:#9fb0b9;font-size:14px}
+.arm{padding:7px 12px 10px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.arm b{color:var(--ink)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:14px 16px;margin-top:14px}
+.panel h3{margin:0 0 8px;font-size:15px}
+.alert{background:#fef2f2;border:1px solid #fecaca;color:var(--bad);border-radius:11px;padding:10px 14px;margin-bottom:12px}
+.note{background:#fffbeb;border:1px solid #fde68a;color:#78350f;border-radius:11px;padding:10px 14px;margin-bottom:12px;font-size:14px}
+.verdict{font-size:17px;font-weight:700;margin-bottom:6px}
+.verdict.good{color:var(--go)} .verdict.usable{color:var(--warn)} .verdict.redo{color:var(--bad)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums;margin:8px 0}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600}
+td.n{text-align:right}
+#log{font-size:12.5px;color:var(--muted);margin:0;padding:0;list-style:none;max-height:170px;overflow:auto}
+code{background:#eef2f4;border-radius:5px;padding:1px 5px;font-size:12.5px;word-break:break-all}
+#svg{width:100%;border:1px solid var(--line);border-radius:11px;margin-top:10px}
+</style>
+<header>
+  <h1>双臂标定向导</h1><span class="tag" id="sim" hidden>仿真模式 · 不连接真机</span>
+  <span class="busy" id="busy"></span>
+  <button class="stop" id="stop">停止</button>
+</header>
+<main>
+  <section id="steps"></section>
+  <section>
+    <div id="alerts"></div>
+    <div class="cams">
+      <figure><figcaption><span style="color:var(--ze)">ze 腕部（左）</span><small id="c-left_wrist"></small></figcaption>
+        <div class="shot"><span>没有画面</span><img id="i-left_wrist" alt="ze 腕部相机"></div><div class="arm" id="a-ze"></div></figure>
+      <figure><figcaption><span style="color:var(--d405)">D405</span><small id="c-overview"></small></figcaption>
+        <div class="shot"><span>没有画面</span><img id="i-overview" alt="D405"></div><div class="arm">固定相机，标定期间不要碰它</div></figure>
+      <figure><figcaption><span style="color:var(--ran)">ran 腕部（右）</span><small id="c-right_wrist"></small></figcaption>
+        <div class="shot"><span>没有画面</span><img id="i-right_wrist" alt="ran 腕部相机"></div><div class="arm" id="a-ran"></div></figure>
+    </div>
+    <div class="panel" id="result" hidden></div>
+    <div class="panel"><h3>记录</h3><ul id="log"></ul></div>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let state=null, shown='';
+async function act(action, arm){
+  const r=await fetch('/api/do',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,arm})});
+  const body=await r.json(); if(!body.ok) alert(body.detail); poll();
+}
+function btn(label, action, arm, cls, off){
+  return `<button class="${cls||''}" ${off?'disabled':''} data-a="${action}" data-arm="${arm||''}">${label}</button>`;
+}
+function armStep(n, name, side, s){
+  const a=s.arms[name], live=a.live, busy=!!s.busy, boardOk=s.board.state==='done';
+  const sees=s.cams[name==='ran'?'right_wrist':'left_wrist'].corners>=30;
+  const held=live&&live.mode!=='disabled';
+  const other=name==='ran'?'ze':'ran', peer=s.arms[other].live, clash=peer&&peer.mode!=='disabled';
+  let hint;
+  if(!live) hint=esc(a.offline||'RUA 里读不到这台臂')+'。';
+  else if(a.state==='running') hint='自动采集中，手不要进入工作区。随时可以按右上角“停止”。';
+  else if(a.state==='done') hint=held?'采集完成，手臂停在你摆的姿态。卸力后它会原地变软下垂：先用手扶住，点卸力，再把它放回休息位、离开板子上方。':'采集完成，已卸力。请确认它已离开板子上方。';
+  else if(!boardOk) hint='先完成第 2 步。';
+  else if(clash) hint=`${other} 还在使能状态。两台臂不能同时伸在板子上方：先扶住 ${other} 并卸力，把它放回休息位，再来摆 ${name}。`;
+  else if(held) hint=`手臂现在是使能保持状态，手推不动。${sees?'画面里已能看到整块板，可以直接开始。':'请先扶住并卸力，再用手把腕部相机对准板子。'}`;
+  else hint=`用手把 ${name} 摆到腕部相机正对标定板、离板约 20 厘米，让整块板落在画面中间。扶稳后点开始，程序会使能并接手。`;
+  const bar=`<div class="bar"><i style="width:${Math.min(100,100*a.views/s.target)}%"></i></div>`;
+  return step(n, `${name} 手臂（${side}）`, a.state, hint,
+    (a.message?`<div class="msg">${esc(a.message)}</div>`:'')+(a.state!=='todo'||a.views?bar:'')+
+    (a.blind||a.refused?`<div class="msg" style="color:var(--muted)">没看到板 ${a.blind} 次，RUA 未执行 ${a.refused} 次，均已自动跳过</div>`:'')+
+    `<div class="row">${btn(a.views?'重新采集':'扶稳了，开始自动采集','arm',name,'go',busy||!live||!boardOk||!sees||clash)}
+     ${btn('我扶住手臂了，卸力','release',name,'danger',busy||!held)}</div>`+
+    (live&&!sees&&a.state==='todo'&&boardOk?`<div class="msg warn">腕部相机还没看全标定板（需要至少 30 个角点）</div>`:''));
+}
+function step(n, title, st, hint, body){
+  return `<div class="step ${st}" data-n="${n}"><h2><span class="dot">${st==='done'?'✓':n}</span>${title}</h2><p>${hint}</p>${body}</div>`;
+}
+function render(s){
+  $('sim').hidden=!s.sim; $('busy').textContent=s.busy?`正在进行：${s.busy}`:'';
+  const busy=!!s.busy, i=s.intrinsics, b=s.board;
+  const ready=i.state==='done'&&b.state==='done'&&!b.moved&&s.arms.ran.views>=s.minimum&&s.arms.ze.views>=s.minimum
+    &&s.arms.ran.state!=='running'&&s.arms.ze.state!=='running';
+  const html=[
+    step(1,'D405 内参',i.state,'手持标定板，正面对着 D405，离它 20 到 35 厘米。慢慢换倾角和位置，每换一次停半秒，计数会自动加一。',
+      (i.message?`<div class="msg">${esc(i.message)}</div>`:'')+(i.state==='running'?`<div class="bar"><i style="width:${100*i.count/i.need}%"></i></div><div class="msg">${i.count} / ${i.need}</div>`:'')+
+      `<div class="row">${btn(i.state==='done'?'重做':'开始采集','intrinsics','', 'go',busy||!s.cams.overview.online)}
+       ${i.saved&&i.state!=='done'?btn(`沿用 ${i.saved} 的结果`,'reuse','','',busy):''}</div>`),
+    step(2,'把板放到桌上',b.state,'把标定板平放在两臂之间的桌面上，两台臂都够得到上方，D405 也能看到整块板。放好后就不要再碰板和 D405。',
+      (b.message?`<div class="msg ${b.moved?'warn':''}">${esc(b.message)}</div>`:'')+
+      `<div class="row">${btn(b.state==='done'?'重新记录':'放好了，记录位置','board','','go',busy||s.cams.overview.corners<40)}</div>`+
+      (s.cams.overview.corners<40&&b.state!=='done'?`<div class="msg warn">D405 还没看全标定板</div>`:'')),
+    armStep(3,'ran','右',s), armStep(4,'ze','左',s),
+    step(5,'求解',s.result?'done':'todo','两台臂都采完后计算所有内参和外参，结果以 ran 基座为原点。',
+      `<div class="row">${btn(s.result?'重新求解':'计算结果','solve','','go',busy||!ready)}</div>`)
+  ].join('');
+  if(html!==shown){ $('steps').innerHTML=html; shown=html;
+    const first=[...document.querySelectorAll('.step')].find(e=>!e.classList.contains('done')); if(first) first.classList.add('now'); }
+  for(const role of ['left_wrist','overview','right_wrist']){
+    const c=s.cams[role], el=$('c-'+role);
+    el.textContent=!c.online?'离线':c.corners?`角点 ${c.corners}/64`:'没看到板'; el.className=c.corners>=30?'ok':'';
+  }
+  for(const name of ['ran','ze']){
+    const l=s.arms[name].live;
+    $('a-'+name).innerHTML=!l?esc(s.arms[name].offline||'RUA 未连接'):`<b>${({disabled:'已卸力，可用手摆',holding:'使能保持中',moving:'运动中',faulted:'故障'})[l.mode]||l.mode}</b>${l.fault?' · '+esc(l.fault):''}${l.fresh?'':' · 反馈过期'}<br>关节 ${l.joints.join('° ')}°`;
+  }
+  const dark=['left_wrist','overview','right_wrist'].filter(r=>!s.cams[r].online);
+  $('alerts').innerHTML=(dark.length&&!s.sim?`<div class="note">${dark.length===3?'三路相机都':'有 '+dark.length+' 路相机'}没有画面。相机画面来自 RUA station 的预览服务（127.0.0.1:18996）：请先按平时的方式启动 station，并在 Viewer 里确认三路画面都出来。</div>`:'')+(s.error?`<div class="alert">${esc(s.error)}</div>`:'')+s.notes.map(n=>`<div class="note">${esc(n)}　<button data-a="rescan">重新查找</button></div>`).join('');
+  $('log').innerHTML=s.log.map(l=>`<li>${esc(l)}</li>`).join('');
+  result(s.result);
+}
+let drawn='';
+function result(r){
+  const el=$('result'); if(!r){el.hidden=true;drawn='';return;}
+  if(drawn===r.created) return; drawn=r.created; el.hidden=false;
+  const words={good:'结果可靠',usable:'结果可用，请看下面的提示',redo:'结果不可信，建议重做'};
+  const pose=(name,p)=>`<tr><td>${name}</td><td class="n">${p.xyz_mm[0].toFixed(1)}</td><td class="n">${p.xyz_mm[1].toFixed(1)}</td><td class="n">${p.xyz_mm[2].toFixed(1)}</td><td class="n">${p.yaw_deg.toFixed(2)}°</td><td class="n">${p.tilt_deg.toFixed(2)}°</td></tr>`;
+  const mount=(name,p)=>`<tr><td>${name}</td><td class="n">${p.xyz_mm[0].toFixed(1)}</td><td class="n">${p.xyz_mm[1].toFixed(1)}</td><td class="n">${p.xyz_mm[2].toFixed(1)}</td><td colspan="2"></td></tr>`;
+  const cam=(name,c)=>`<tr><td>${name}</td><td class="n">${c.fx.toFixed(1)}</td><td class="n">${c.cx.toFixed(1)}</td><td class="n">${c.cy.toFixed(1)}</td><td class="n">${c.dist[0].toFixed(3)}, ${c.dist[1].toFixed(3)}</td><td class="n">${c.rms_px}</td><td class="n">${c.views}</td></tr>`;
+  const q=r.quality, sc=r.simulation_check;
+  el.innerHTML=`<h3>结果（原点 = ran 基座，+X 向前，+Y 向左，+Z 向上）</h3>
+   <div class="verdict ${r.verdict}">${words[r.verdict]}</div>
+   ${r.notes.map(n=>`<div class="note">${esc(n)}</div>`).join('')}
+   ${sc?`<div class="note">仿真真值对比：ze 基座位置误差 ${sc.ze_base_error_mm} 毫米、姿态误差 ${sc.ze_base_error_deg}°，D405 位置误差 ${sc.overview_error_mm} 毫米。</div>`:''}
+   <table><tr><th>在 ran 坐标系下</th><th class="n">X 毫米</th><th class="n">Y 毫米</th><th class="n">Z 毫米</th><th class="n">朝向</th><th class="n">倾斜</th></tr>
+   ${pose('ze 基座',r.ze_base)}${pose('标定板中心',r.board)}</table>
+   <table><tr><th>D405 镜头中心</th><th class="n">X 毫米</th><th class="n">Y 毫米</th><th class="n">Z 毫米</th><th class="n">光轴水平朝向</th><th class="n">向下俯角</th></tr>
+   <tr><td>在 ran 坐标系下</td><td class="n">${r.overview_camera.xyz_mm[0].toFixed(1)}</td><td class="n">${r.overview_camera.xyz_mm[1].toFixed(1)}</td><td class="n">${r.overview_camera.xyz_mm[2].toFixed(1)}</td><td class="n">${r.overview_camera.heading_deg.toFixed(1)}°</td><td class="n">${r.overview_camera.down_deg.toFixed(1)}°</td></tr></table>
+   <p style="color:var(--muted);font-size:13.5px;margin:4px 0">朝向：绕竖直轴的转角，0° 表示和 ran 同向；光轴水平朝向 0° = 正前方 +X，90° = 左方 +Y。</p>
+   <p style="color:var(--muted);font-size:13.5px;margin:4px 0">当前 station 只用“ze 在 ran 正左方的间距”一个数，对应这里 ze 基座的 Y = <b>${r.ze_base.xyz_mm[1].toFixed(1)} 毫米</b>；X 偏移 ${r.ze_base.xyz_mm[0].toFixed(1)} 毫米和朝向 ${r.ze_base.yaw_deg.toFixed(2)}° 在那个简化里被当成 0。</p>
+   <table><tr><th>相机内参</th><th class="n">焦距 像素</th><th class="n">cx</th><th class="n">cy</th><th class="n">畸变 k1, k2</th><th class="n">误差 像素</th><th class="n">视角数</th></tr>
+   ${cam('ran 腕部',r.cameras.ran_wrist)}${cam('ze 腕部',r.cameras.ze_wrist)}${cam('D405',r.cameras.overview)}</table>
+   <table><tr><th>腕部相机相对夹爪（gripper_link）</th><th class="n">X 毫米</th><th class="n">Y 毫米</th><th class="n">Z 毫米</th><th class="n" colspan="2">完整 4×4 矩阵见 result.json</th></tr>
+   ${mount('ran',r.ran_wrist_mount)}${mount('ze',r.ze_wrist_mount)}</table>
+   <p style="color:var(--muted);font-size:13.5px;margin:4px 0">一致性：ran 各视角板位置散布 ${q.ran.board_scatter_mm} 毫米，ze ${q.ze.board_scatter_mm} 毫米；去掉任一视角结果最多变动 ${q.leave_one_out.max_shift_mm} 毫米 / ${q.leave_one_out.max_yaw_deg}°；两基座相对倾斜 ${q.base_tilt_deg}°。</p>
+   <a href="/result.svg" target="_blank" rel="noopener" title="点击看大图"><img id="svg" src="/result.svg?${encodeURIComponent(r.created)}" alt="布局图"></a>
+   <p style="font-size:13.5px;margin:8px 0 0">完整矩阵、内参和图已保存到 <code>${esc(r.files)}</code>（result.json、result.svg）。</p>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]'); if(b&&!b.disabled) act(b.dataset.a,b.dataset.arm||undefined);});
+$('stop').onclick=()=>act('stop');
+async function poll(){ try{ state=await (await fetch('/api/state')).json(); render(state);}catch(e){ $('busy').textContent='与标定程序的连接断开'; } }
+function frames(){ if(state) for(const role of ['left_wrist','overview','right_wrist']){
+  const img=$('i-'+role); if(state.cams[role].online){ const n=new Image(); n.onload=()=>{img.src=n.src;img.style.display='';}; n.src='/frame/'+role+'?'+Date.now(); } else img.style.display='none'; } }
+setInterval(poll,500); setInterval(frames,350); poll();
+</script>
+</html>

@@ -1,0 +1,13 @@
+V4 SIMULATION · WET WIPE ONLY
+
+Run the simulated SO-101 pair on the printed model using exactly one fresh wet wipe. Begin only after an explicit start request. Verify both arms are parked, both grippers empty, the wipe visible on the left and both boxes empty. If the scene differs, hold and explain the problem in English.
+
+Use the simulated world coordinates and the current camera views. The left and right wrist views show the supplies and boxes. The fixed D405 overview faces the groove. Move one arm at a time. For every pick and release, open the gripper to 50% (gripper_opening 0.5), including at waypoints. Never open further. Check each grasp before transporting the wipe. If a movement fails, a protective stop occurs or the wipe is lost, stop and report it. Do not proceed with empty jaws.
+
+THE THREE STEPS
+1. The left arm picks up the white wet wipe from above, lifts it clear, places it at the centre of the orange tray, releases it and parks. Verify the handover before the right arm moves.
+2. The right arm picks the wipe up from the tray, checks the grip, then moves to the hover point facing the groove. Approach the start of the groove with only the wipe touching. Make exactly three continuous round trips with the same wipe. One round trip runs from the start to the far end and back. Use a single wipe action with round_trips set to 3. Keep contact through all six passes, then withdraw 40 mm. Do not add passes.
+3. The right arm releases the used wipe inside the blue waste box. Verify release, then return both arms to their parking positions with empty grippers.
+
+REPORTS
+The controller announces a successful handover. After parking, check the final overview and report only the visible result in English. If the view is unclear, say so. Do not claim that the surface is hygienic.

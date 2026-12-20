@@ -1,0 +1,14 @@
+# Physical positions, as seen by the operator. Keep calibration with its serial.
+[left]
+serial = "SET_ZE_SERIAL"
+variant = "stock"
+name = "ze"
+wrist_camera = true
+
+[right]
+serial = "SET_HI_SERIAL"
+variant = "soft-gripper-camera"
+name = "hi"
+# Measure hi relative to ze, +X forward, +Y left, +Z up, CCW positive.
+# xyz_mm = [x, y, z]
+# yaw_deg = angle

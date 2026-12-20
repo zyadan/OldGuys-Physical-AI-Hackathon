@@ -1,0 +1,21 @@
+{
+  "name": "dignity-voice-interface",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Dignity AI voice interface: GPT-Live (full duplex) + GPT-6.3 Astra planner + simulated dual-arm robot",
+  "engines": {
+    "node": ">=22.6"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "hebbian-rua": "^0.2.7",
+    "jpeg-js": "^0.4.4",
+    "openai": "latest",
+    "three": "0.187.0",
+    "ws": "^8.18.0"
+  }
+}

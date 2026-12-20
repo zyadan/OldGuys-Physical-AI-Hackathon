@@ -1,0 +1,10 @@
+{
+  "controller": "main",
+  "revision": 1,
+  "provisioning": {
+    "deployment": { "mode": "hardware" },
+    "arms": {
+      "ze": { "source": "profile", "profile": "ze.toml", "profile_arm": "arm" }
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"arms":{"ze":{"profile":"ze.toml","profile_arm":"arm","calibration_directory":"."}},"controllers":{"main":{"arms":["ze"],"deployment":{"mode":"hardware"}}}}

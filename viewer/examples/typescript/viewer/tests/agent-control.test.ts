@@ -1,0 +1,584 @@
+// @vitest-environment jsdom
+
+import type { RobotState } from "hebbian-rua";
+import { act, type ComponentProps, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { REASONING_EFFORTS } from "../../agent/src/providers/types.js";
+import { viewerModelCatalog } from "../server/src/model-catalog.js";
+import { AgentControl } from "../src/features/agent/agent-control.js";
+import { readViewerPreferencesOrDefault } from "../src/features/settings/preferences.js";
+import { useViewerPreferences } from "../src/features/settings/use-viewer-preferences.js";
+import type { RunRequest } from "../src/run-logic.js";
+
+const serverState: RobotState = {
+  arms: [
+    {
+      active_command: null,
+      active_trip: null,
+      arm: "follower",
+      base_pose: null,
+      commanded_joints: [0],
+      controller: "ik",
+      fault: null,
+      gripper_opening: null,
+      interlocks: [],
+      last_command: null,
+      measured_joint_efforts: [0],
+      measured_joint_velocities: [0],
+      measured_joints: [0],
+      mode: "holding",
+      recovery_issue: null,
+      rest_pose: [0],
+      revision: 0,
+      sampled_unix_nano: "1",
+      segment: null,
+      fixed_joint_origins: [],
+      tool: null,
+    },
+  ],
+  description: null,
+  jaw_closing_axis: "x",
+  joint_names: ["joint"],
+  max_joint_speed: 1,
+  robot: null,
+  surface_guard: null,
+};
+
+const agent: ComponentProps<typeof AgentControl>["agent"] = {
+  run: null,
+  setRun: () => {},
+  browserKey: (provider) =>
+    localStorage.getItem(`rua.viewer.keys.${provider}`) ?? undefined,
+  saveKey: () => {},
+  status: "reachable",
+  providers: [
+    {
+      provider: "openai",
+      ...viewerModelCatalog.openai,
+      available: true,
+      models: viewerModelCatalog.openai.models.map((model) => ({
+        ...model,
+        reasoningEfforts: [...REASONING_EFFORTS],
+      })),
+    },
+    {
+      provider: "gemini",
+      ...viewerModelCatalog.gemini,
+      available: false,
+    },
+  ],
+  connectionError: "",
+  providersError: "",
+};
+
+function AgentControlWithPreferences({
+  onStartRun,
+  onRequestEnable,
+  armDisabled = false,
+}: Pick<
+  ComponentProps<typeof AgentControl>,
+  "onStartRun" | "onRequestEnable"
+> & {
+  armDisabled?: boolean;
+}) {
+  const { preferences, updatePreferences } = useViewerPreferences();
+  return createElement(AgentControl, {
+    serverState: armDisabled
+      ? {
+          ...serverState,
+          arms: serverState.arms.map((arm) => ({
+            ...arm,
+            mode: "disabled" as const,
+          })),
+        }
+      : serverState,
+    cameraNames: ["front", "wrist"],
+    agent,
+    startingRun: false,
+    onStartRun,
+    runError: "",
+    armName: "follower",
+    onRequestEnable,
+    modelSelection: preferences.agentModelSelection,
+    onModelSelectionChange: (agentModelSelection) =>
+      updatePreferences({ ...preferences, agentModelSelection }),
+    runOptions: preferences.agentRunOptions,
+    onRunOptionsChange: (agentRunOptions) =>
+      updatePreferences({ ...preferences, agentRunOptions }),
+    onStopRun: async () => {},
+    stoppingRun: false,
+    showRunActivity: false,
+    runSpans: [],
+  });
+}
+
+let view: HTMLDivElement;
+let root: Root | undefined;
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+  view = document.createElement("div");
+  document.body.append(view);
+});
+
+afterEach(async () => {
+  await act(async () => root?.unmount());
+  root = undefined;
+  view.remove();
+  document.documentElement.removeAttribute("data-theme");
+  localStorage.clear();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+async function mountAgentControl(
+  requests: RunRequest[],
+  armDisabled = false,
+  onRequestEnable: (arm: string) => void = () => {},
+  runAccepted: () => boolean = () => true,
+) {
+  await act(async () => {
+    root?.unmount();
+    root = createRoot(view);
+    root.render(
+      createElement(AgentControlWithPreferences, {
+        armDisabled,
+        onRequestEnable,
+        onStartRun: async (request) => {
+          requests.push(request);
+          return runAccepted();
+        },
+      }),
+    );
+  });
+}
+
+function requireControl<Control extends HTMLElement>(
+  selector: string,
+): Control {
+  const control = view.querySelector<Control>(selector);
+  if (!control) throw new Error(`Missing form control: ${selector}`);
+  return control;
+}
+
+function providerSelect() {
+  return requireControl<HTMLSelectElement>('select[name="provider"]');
+}
+
+function modelSelect() {
+  return requireControl<HTMLSelectElement>('select[name="model"]');
+}
+
+function effortSelect() {
+  return requireControl<HTMLSelectElement>("#agent-reasoning");
+}
+
+function speedSelect() {
+  return requireControl<HTMLSelectElement>("#agent-inference-mode");
+}
+
+function values(select: HTMLSelectElement) {
+  return Array.from(select.options, (option) => option.value);
+}
+
+function startButton() {
+  return requireControl<HTMLButtonElement>('button[type="submit"]');
+}
+
+function customModelInput() {
+  return requireControl<HTMLInputElement>('input[name="customModel"]');
+}
+
+async function selectOption(select: HTMLSelectElement, label: string) {
+  const option = Array.from(select.options).find(
+    (option) => option.label === label,
+  );
+  if (!option) throw new Error(`Missing option: ${label}`);
+  await act(async () => {
+    select.value = option.value;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
+
+async function enterText(
+  field: HTMLInputElement | HTMLTextAreaElement,
+  value: string,
+) {
+  await act(async () => {
+    field.setRangeText(value, 0, field.value.length);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+test("clicking the single disabled arm reveals Enable and leaves it unchecked", async () => {
+  const requestedArms: string[] = [];
+  await mountAgentControl([], true, (arm) => requestedArms.push(arm));
+
+  const enable = requireControl<HTMLButtonElement>(
+    "fieldset button[data-reveal-enable-arm]",
+  );
+  expect(
+    enable.closest("fieldset")?.querySelector('input[type="checkbox"]:checked'),
+  ).toBeNull();
+  await act(async () => enable.click());
+
+  expect(requestedArms).toEqual(["follower"]);
+  expect(
+    enable.closest("fieldset")?.querySelector('input[type="checkbox"]:checked'),
+  ).toBeNull();
+});
+
+test("a disabled arm offers a direct link to Enable without submitting", async () => {
+  const requests: RunRequest[] = [];
+  await mountAgentControl(requests, true);
+  const input = requireControl<HTMLTextAreaElement>("textarea");
+  await enterText(input, "Inspect the work area");
+  await selectOption(providerSelect(), "OpenAI");
+  await selectOption(modelSelect(), "GPT-6 Sol");
+
+  const enableLink = requireControl<HTMLAnchorElement>('a[href="#enable-arm"]');
+  expect(enableLink.textContent).toContain("Open arm controls");
+  expect(view.querySelector('button[type="submit"]')).toBeNull();
+  const blockedSend = requireControl<HTMLButtonElement>(
+    'button[aria-label="Send unavailable. Show why"]',
+  );
+  const blocker = document.getElementById(
+    enableLink.getAttribute("aria-describedby") ?? "",
+  );
+  expect(blocker?.textContent).toContain("Enable the arm to start a task.");
+  await act(async () => {
+    blockedSend.click();
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+  });
+  expect(document.activeElement).toBe(blocker);
+  expect(requests).toHaveLength(0);
+});
+
+test("camera switches preserve old exclusions and send only enabled views", async () => {
+  localStorage.setItem(
+    "hebbian-viewer-preferences",
+    JSON.stringify({
+      version: 1,
+      agentRunOptions: { cameras: { front: "off", wrist: "required" } },
+    }),
+  );
+  const requests: RunRequest[] = [];
+  await mountAgentControl(requests);
+  const front = requireControl<HTMLInputElement>("#agent-camera-front");
+  const wrist = requireControl<HTMLInputElement>("#agent-camera-wrist");
+  expect(front.checked).toBe(false);
+  expect(wrist.checked).toBe(true);
+  await act(async () => front.click());
+  await act(async () => wrist.click());
+  await selectOption(providerSelect(), "OpenAI");
+  await selectOption(modelSelect(), "GPT-6 Sol");
+  await enterText(requireControl<HTMLTextAreaElement>("textarea"), "Inspect");
+  await act(async () => startButton().click());
+  expect(requests[0]?.cameras).toEqual(["front"]);
+});
+
+test("a custom model is saved, restored on reload, and submitted by ID", async () => {
+  const requests: RunRequest[] = [];
+  await mountAgentControl(requests);
+  await enterText(
+    requireControl<HTMLTextAreaElement>("textarea"),
+    "Inspect the work area",
+  );
+  await selectOption(providerSelect(), "OpenAI");
+  await selectOption(modelSelect(), "Custom model…");
+
+  const chooseModel = requireControl<HTMLButtonElement>(
+    'button[aria-describedby="agent-send-blocker"]',
+  );
+  await act(async () => chooseModel.click());
+  expect(document.activeElement).toBe(customModelInput());
+  expect(requests).toHaveLength(0);
+  await enterText(customModelInput(), " gpt-custom-preview ");
+  expect(
+    readViewerPreferencesOrDefault(localStorage).agentModelSelection,
+  ).toEqual({
+    provider: "openai",
+    model: " gpt-custom-preview ",
+    custom: true,
+  });
+
+  await mountAgentControl(requests);
+  expect(providerSelect().value).toBe("openai");
+  expect(modelSelect().selectedOptions[0]?.label).toBe("Custom model…");
+  expect(customModelInput().value).toBe(" gpt-custom-preview ");
+  await act(async () => startButton().click());
+  expect(requests).toEqual([
+    {
+      arm: "follower",
+      task: "Inspect the work area",
+      cameras: ["front", "wrist"],
+      settings: {
+        provider: "openai",
+        model: "gpt-custom-preview",
+        reasoningEffort: "high",
+        inferenceMode: "standard",
+      },
+    },
+  ]);
+  expect(requireControl<HTMLTextAreaElement>("textarea").value).toBe(
+    "Inspect the work area",
+  );
+  await mountAgentControl(requests);
+  expect(requireControl<HTMLTextAreaElement>("textarea").value).toBe(
+    "Inspect the work area",
+  );
+});
+
+test("task submission retains prepared images until the user removes them", async () => {
+  const requests: RunRequest[] = [];
+  const runAccepted = vi.fn(() => true).mockReturnValueOnce(false);
+  await mountAgentControl(requests, false, undefined, runAccepted);
+  const input = requireControl<HTMLTextAreaElement>("textarea");
+  await enterText(input, "Draw the reference");
+  await selectOption(providerSelect(), "OpenAI");
+  await selectOption(modelSelect(), "GPT-6 Sol");
+
+  // CONSTRAINT: jsdom has no image decoder or canvas rasterizer.
+  const decodeImage = vi.fn(async () => ({ width: 4, height: 3, close() {} }));
+  vi.stubGlobal("createImageBitmap", decodeImage);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    fillRect() {},
+    drawImage() {},
+  } as unknown as CanvasRenderingContext2D);
+  const encodeImage = vi
+    .spyOn(HTMLCanvasElement.prototype, "toDataURL")
+    .mockReturnValueOnce("data:image/jpeg;base64,Zmlyc3Q=")
+    .mockReturnValueOnce("data:image/jpeg;base64,c2Vjb25k");
+  const clipboardPaste = new Event("paste", {
+    bubbles: true,
+    cancelable: true,
+  });
+  Object.defineProperty(clipboardPaste, "clipboardData", {
+    value: {
+      files: [
+        new File(["first"], "first.png", { type: "image/png" }),
+        new File(["second"], "second.png", { type: "image/png" }),
+      ],
+    },
+  });
+  await act(async () => input.dispatchEvent(clipboardPaste));
+
+  const images = [
+    { filename: "first.png", jpegBase64: "Zmlyc3Q=" },
+    { filename: "second.png", jpegBase64: "c2Vjb25k" },
+  ];
+  const removeButtons = () =>
+    [...view.querySelectorAll("button")].filter(
+      (button) => button.textContent === "Remove image",
+    );
+  expect(removeButtons()).toHaveLength(2);
+
+  await act(async () => startButton().click());
+  expect(requests[0]?.promptImages).toEqual(images);
+  expect(removeButtons()).toHaveLength(2);
+  expect(input.value).toBe("Draw the reference");
+
+  await enterText(input, "Draw it again");
+  await act(async () => {
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+  expect(requests[1]).toMatchObject({
+    task: "Draw it again",
+    promptImages: images,
+  });
+  expect(removeButtons()).toHaveLength(2);
+  expect(input.value).toBe("Draw it again");
+
+  await act(async () => removeButtons()[0]?.click());
+  await act(async () => startButton().click());
+  expect(requests[2]?.promptImages).toEqual([images[1]]);
+  expect(removeButtons()).toHaveLength(1);
+  expect(decodeImage).toHaveBeenCalledTimes(2);
+  expect(encodeImage).toHaveBeenCalledTimes(2);
+});
+
+test("all providers are visible and switching requires a new model", async () => {
+  const requests: RunRequest[] = [];
+  await mountAgentControl(requests);
+  expect(values(providerSelect())).toEqual(["openai", "gemini"]);
+  const settingsLink = requireControl<HTMLAnchorElement>(
+    'a[href="#settings/model-keys"]',
+  );
+  expect(settingsLink.textContent).toContain("Manage keys");
+
+  localStorage.setItem("rua.viewer.keys.gemini", "test-key");
+  await mountAgentControl(requests);
+  await enterText(
+    requireControl<HTMLTextAreaElement>("textarea"),
+    "Inspect the work area",
+  );
+  await selectOption(providerSelect(), "OpenAI");
+  await selectOption(modelSelect(), "Custom model…");
+  await enterText(customModelInput(), "gpt-custom-preview");
+  expect(startButton().disabled).toBe(false);
+
+  await selectOption(providerSelect(), "Gemini");
+  expect(modelSelect().value).toBe("");
+  expect(view.querySelector('input[name="customModel"]')).toBeNull();
+  expect(
+    readViewerPreferencesOrDefault(localStorage).agentModelSelection,
+  ).toEqual({
+    provider: "gemini",
+    model: null,
+  });
+  expect(view.querySelector('button[type="submit"]')).toBeNull();
+
+  await selectOption(modelSelect(), "Gemini 4 Hydrogen");
+  expect(
+    readViewerPreferencesOrDefault(localStorage).agentModelSelection,
+  ).toEqual({
+    provider: "gemini",
+    model: "gemini-4-hydrogen",
+  });
+  await act(async () => startButton().click());
+  expect(requests).toEqual([
+    expect.objectContaining({
+      settings: expect.objectContaining({
+        provider: "gemini",
+        model: "gemini-4-hydrogen",
+      }),
+    }),
+  ]);
+});
+
+test("a missing key permits editing but blocks sending until that provider gets a key", async () => {
+  const requests: RunRequest[] = [];
+  await mountAgentControl(requests);
+  const task = requireControl<HTMLTextAreaElement>("textarea");
+  await enterText(task, "Inspect the work area");
+  await selectOption(providerSelect(), "Gemini");
+  await selectOption(modelSelect(), "Gemini 4 Carbon");
+  expect(values(effortSelect())).toEqual(["low", "medium", "high"]);
+  await selectOption(effortSelect(), "Medium");
+  expect(view.querySelector('button[type="submit"]')).toBeNull();
+  expect(view.textContent).toContain("Add API key");
+  await act(async () => {
+    task.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+  });
+  expect(requests).toHaveLength(0);
+  localStorage.setItem("rua.viewer.keys.gemini", "test-key");
+  await mountAgentControl(requests);
+  expect(modelSelect().value).toBe("gemini-4-carbon");
+  await act(async () => startButton().click());
+  expect(requests[0]?.settings).toEqual({
+    provider: "gemini",
+    model: "gemini-4-carbon",
+    reasoningEffort: "medium",
+    inferenceMode: "standard",
+  });
+});
+
+test("visible effort and speed choices are saved per model, restored and sent", async () => {
+  const requests: RunRequest[] = [];
+  await mountAgentControl(requests);
+  await enterText(requireControl<HTMLTextAreaElement>("textarea"), "Observe");
+  await selectOption(modelSelect(), "GPT-6 Astra");
+  expect(effortSelect().closest("details")).toBeNull();
+  expect(values(effortSelect())).toEqual([
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max",
+  ]);
+  await selectOption(effortSelect(), "Max");
+  await selectOption(speedSelect(), "Ultrafast");
+  await selectOption(modelSelect(), "GPT-5.4 Mini");
+  expect(values(effortSelect())).toEqual([
+    "none",
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+  ]);
+  expect(effortSelect().value).toBe("high");
+  expect(values(speedSelect())).toEqual(["standard", "fast"]);
+  expect(speedSelect().value).toBe("standard");
+  await selectOption(effortSelect(), "None");
+  await selectOption(providerSelect(), "Gemini");
+  await selectOption(modelSelect(), "Gemini 4 Hydrogen");
+  expect(values(effortSelect())).toEqual(["low", "medium", "high", "xhigh"]);
+  await selectOption(providerSelect(), "OpenAI");
+  await selectOption(modelSelect(), "GPT-6 Astra");
+  await mountAgentControl(requests);
+  expect(effortSelect().value).toBe("max");
+  expect(speedSelect().value).toBe("ultrafast");
+  expect(requests).toHaveLength(0);
+  await act(async () => startButton().click());
+  expect(requests[0]?.settings).toEqual({
+    provider: "openai",
+    model: "gpt-6-astra",
+    reasoningEffort: "max",
+    inferenceMode: "ultrafast",
+  });
+  await selectOption(modelSelect(), "GPT-5.4 Mini");
+  expect(effortSelect().value).toBe("none");
+});
+
+test("Enter starts one task and Shift+Enter leaves it unsent", async () => {
+  const requests: RunRequest[] = [];
+  await mountAgentControl(requests);
+  const taskInput = requireControl<HTMLTextAreaElement>("textarea");
+  await enterText(taskInput, "Inspect the work area");
+  await selectOption(providerSelect(), "OpenAI");
+  await selectOption(modelSelect(), "GPT-6 Sol");
+  await act(async () => {
+    taskInput.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        shiftKey: true,
+        bubbles: true,
+      }),
+    );
+  });
+  expect(requests).toHaveLength(0);
+  await act(async () => {
+    taskInput.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+  });
+  expect(requests).toHaveLength(1);
+  expect(requests[0]?.task).toBe("Inspect the work area");
+});
+
+test("switching from Astra with Persistent selected lets the viewer send with High", async () => {
+  const requests: RunRequest[] = [];
+  await mountAgentControl(requests);
+  await selectOption(providerSelect(), "OpenAI");
+  await selectOption(modelSelect(), "GPT-6.3 Astra");
+
+  const reasoningSelect = requireControl<HTMLSelectElement>("#agent-reasoning");
+  await selectOption(reasoningSelect, "Persistent");
+  await selectOption(modelSelect(), "GPT-6 Sol");
+  expect(reasoningSelect.value).toBe("high");
+
+  await enterText(requireControl<HTMLTextAreaElement>("textarea"), "Inspect");
+  await act(async () => startButton().click());
+  expect(requests).toMatchObject([
+    { settings: { model: "gpt-6-sol", reasoningEffort: "high" } },
+  ]);
+
+  await selectOption(modelSelect(), "GPT-6.3 Astra");
+  expect(reasoningSelect.value).toBe("persistent");
+});

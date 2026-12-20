@@ -1,0 +1,126 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ze + ran · SO-101 physical arms</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff2f4;color:#192d38;font:14px system-ui;padding:clamp(12px,3vw,36px)}
+header,section,footer{max-width:1400px;margin:auto}header,article>div{display:flex;align-items:center;justify-content:space-between;gap:6px}h1{font-size:clamp(18px,3vw,28px);margin:0}small{font-size:12px;color:#526973}section{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px auto}
+article{background:white;border:1px solid #dbe1e4;border-radius:16px;overflow:hidden;min-width:0}article>div{padding:15px;flex-wrap:wrap}b{font-size:20px}em{font:12px system-ui;color:#126f5e;background:#e4f6ef;border-radius:12px;padding:5px 9px}em.bad{color:#933e15;background:#fff0df}canvas{display:block;width:100%;height:clamp(300px,58vh,700px);background:linear-gradient(#f8fafb,#e6eef2);touch-action:none}output{font:14px ui-monospace,monospace}footer{color:#435c68;line-height:1.8}@media(max-width:720px){section{grid-template-columns:1fr;margin:10px auto}canvas{height:30vh}article>div{padding:9px 13px}b{font-size:17px}}
+main{max-width:1400px;margin:12px auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+figure{margin:0;border-radius:10px;background:white;overflow:hidden;padding:7px;min-width:0}
+figure div{background:#192d38;color:#cbd9df;aspect-ratio:16/10;position:relative;display:grid;place-items:center;font-size:12px;border-radius:6px;overflow:hidden}
+figure img{position:absolute;width:100%;height:100%;object-fit:contain}
+figcaption{font-size:13px;font-weight:600;padding:0 0 6px}select{display:block;margin:6px 0 0;width:100%;font-size:12px;background:#eff2f4;color:#263f4c;border:0;border-radius:5px;padding:5px}
+.embed body{padding:6px}.embed header,.embed footer{display:none}.embed main,.embed section{margin:0 0 8px}.embed section{grid-template-columns:1fr 1fr;gap:8px}.embed canvas{height:clamp(150px,calc(470px - 21vw),315px)}.embed article>div{padding:8px;gap:3px}.embed b{font-size:15px}.embed output{font-size:12px}
+@media(max-width:500px){.embed main{grid-template-columns:1fr 1fr}.embed figure:nth-child(2){grid-column:span 2;grid-row:1}.embed figure:nth-child(2) div{aspect-ratio:3.6}.embed canvas{height:130px}.embed em{font-size:10px;padding:2px}}
+.ze main{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.ze section{display:none}.ze a{color:#126f5e;font-weight:650}.ze select{font-size:14px;padding:10px}
+</style>
+<header><h1>SO-101 · Dual arms</h1><small>RUA / Read only</small></header>
+<main></main>
+<script>
+if(location.hash==='#embed')document.documentElement.classList.add('embed');
+const feeds={},roles={left_wrist:'ze · Left wrist',overview:'D405 · Fixed',right_wrist:'ran · Right wrist'};
+if(location.hash==='#ze'){
+ delete roles.right_wrist;
+ document.documentElement.classList.add('ze');
+ document.title='ze · RUA Camera sources';
+ document.querySelector('header').innerHTML='<h1>ze · Camera sources</h1><a href="http://127.0.0.1:18997/viewer/#workspace-cameras">Open RUA workspace ↗</a>';
+}
+for(const [role,label] of Object.entries(roles)){
+ const box=document.createElement('figure');
+ box.innerHTML='<figcaption>'+label+'</figcaption><div><span>Waiting for camera</span><img hidden alt=""></div><select aria-label="'+label+'"><option value="">Disconnected</option></select>';
+ document.querySelector('main').append(box);
+ const img=box.querySelector('img'),select=box.querySelector('select'),msg=box.querySelector('span');
+ const entry=feeds[role]={img,select,msg,device:''};
+ select.onchange=async()=>{
+  select.disabled=true;
+  try{
+   const r=await fetch('/video',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role,index:select.value})});
+   if(!r.ok)msg.textContent='Camera unavailable or in use';
+  }finally{select.disabled=false;await devices()}
+ };
+ async function loop(){
+  if(entry.device&&!document.hidden){
+   try{
+    const res=await fetch('/preview/'+role,{signal:AbortSignal.timeout(1400)});
+    if(!res.ok)throw Error();
+    const url=URL.createObjectURL(await res.blob()),prev=img.src;
+    img.src=url;img.hidden=false;msg.textContent='';if(prev)URL.revokeObjectURL(prev);
+   }catch{img.hidden=true;msg.textContent='Waiting for video'}
+  }else if(!entry.device){img.hidden=true;msg.textContent='Waiting for camera'}
+  setTimeout(loop,entry.device?105:700);
+ }
+ loop();
+}
+async function devices(){
+ try{
+ const r=await (await fetch('/devices')).json();
+ for(const [role,f] of Object.entries(feeds)){
+  if(f.select.disabled)continue;
+  if(role.endsWith('_wrist')&&r.wrists?.ze!=='left_wrist'){
+   f.msg.textContent='Restart the camera preview to load the new arm layout';
+   f.img.hidden=true;f.device='';f.select.disabled=true;continue;
+  }
+  const key=JSON.stringify([r.devices,r.selection]);
+  if(f.key===key)continue;
+  f.key=key;f.device=r.selection[role]||'';
+  f.select.replaceChildren(new Option('Choose camera',''));
+  for(const [id,label] of Object.entries(r.devices)){
+   if(role==='overview' ? !/RealSense.*405/i.test(label) : /RealSense/i.test(label))continue;
+   const opt=new Option(label,id);opt.disabled=Object.values(r.selection).includes(id)&&id!==f.device;f.select.add(opt);
+  }
+  f.select.value=f.device;
+  if(location.hash==='#ze'&&!f.device&&f.select.options.length===1)f.select.options[0].text='No camera detected · Check USB cable';
+ }
+ }catch{for(const f of Object.values(feeds)){f.img.hidden=true;f.msg.textContent='Preview offline'}}
+}
+devices();setInterval(devices,2500);
+</script>
+<section></section><footer>Each pose is relative to its own base. Drag to rotate the view and scroll to zoom.</footer>
+<script type="importmap">{"imports":{"three":"/three.module.js"}}</script>
+<script type="module">
+import * as T from 'three';import {OrbitControls} from '/OrbitControls.js';import {STLLoader} from '/STLLoader.js';
+const cache=new Map(),loader=new STLLoader(), panels={};
+const vec=(e,k)=> (e?.getAttribute(k)||'0 0 0').trim().split(/\s+/).map(Number);
+function place(obj,xml){const o=xml.querySelector('origin');obj.position.fromArray(vec(o,'xyz'));obj.rotation.set(...vec(o,'rpy'),'ZYX')}
+async function build(name,label,color){
+ const box=document.createElement('article');document.querySelector('section').append(box);
+ box.innerHTML='<div><b>'+name+'　<small>'+label+'</small></b><em>Loading model</em></div><canvas></canvas><div><small>Tool XYZ · mm</small><output>—</output></div>';
+ const canvas=box.querySelector('canvas'),badge=box.querySelector('em'),out=box.querySelector('output');
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.005,5);cam.up.set(0,0,1);cam.position.set(.46,-.52,.34);
+ const controls=new OrbitControls(cam,canvas);controls.target.set(.105,0,.11);controls.update();
+ const light=new T.DirectionalLight(0xffffff,2.3);light.position.set(2,-3,5);scene.add(light,new T.HemisphereLight(0xffffff,0xdceaff,1.85));
+ const grid=new T.GridHelper(1.2,24,0x9baebc,0xd4dee4);grid.rotation.x=Math.PI/2;scene.add(grid);
+ const xml=new DOMParser().parseFromString(await (await fetch('/'+name+'.urdf')).text(),'application/xml');
+ const links={},joints={},jobs=[];
+ for(const l of xml.querySelectorAll('robot>link')){
+  const key=l.getAttribute('name'),link=links[key]=new T.Group();
+  for(const v of l.querySelectorAll('visual')){
+   const f=v.querySelector('mesh')?.getAttribute('filename'),url='/'+name+'/'+f;
+   if(f&&!cache.has(url))cache.set(url,loader.loadAsync(url));
+   jobs.push((async()=>{const geo=f?await cache.get(url):new T.BoxGeometry(...vec(v.querySelector('box'),'size'));
+    const tint=key.includes('camera')?0x203342:/sts3215/.test(f)?0x455665:color;
+    const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:tint,roughness:.68}));place(m,v);link.add(m)})());
+  }
+ }
+ for(const j of xml.querySelectorAll('robot>joint')){
+  const frame=new T.Group(),child=links[j.querySelector('child').getAttribute('link')];place(frame,j);
+  links[j.querySelector('parent').getAttribute('link')].add(frame);frame.add(child);
+  if(j.getAttribute('type')!=='fixed')joints[j.getAttribute('name')]=[child,new T.Vector3(...vec(j.querySelector('axis'),'xyz')).normalize()];
+ }
+ await Promise.all(jobs);scene.add(links.base_link);links.base_link.visible=false;
+ function draw(){renderer.render(scene,cam)}
+ new ResizeObserver(()=>{cam.aspect=canvas.clientWidth/canvas.clientHeight;cam.updateProjectionMatrix();renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);draw()}).observe(canvas);
+ controls.addEventListener('change',draw);
+ panels[name]=a=>{links.base_link.visible=!!a?.angles;badge.className=a?.angles?'':'bad';badge.textContent=a?.angles?'Online · '+a.mode:a?.error||'Feedback unavailable';out.textContent=a?.xyz?.join(' / ')||'—';
+ if(a?.angles){
+  for(const [k,[link,axis]] of Object.entries(joints))link.quaternion.setFromAxisAngle(axis,a.angles[k]);
+ }
+ draw()};
+}
+async function poll(){try{const data=await (await fetch('/state',{signal:AbortSignal.timeout(1500)})).json();for(const k in panels)panels[k](data[k])}catch{for(const k in panels)panels[k](null)}setTimeout(poll,125)}
+if(location.hash==='#ze'){
+ document.querySelector('footer').textContent='Select the left wrist camera for ze. RUA uses wrist and overview. Devices refresh automatically.';
+}else{
+poll();await Promise.all([build('ze','Left · Stock gripper',0xe99c43),build('ran','Right · Soft gripper',0x259b91)]).catch(e=>document.querySelector('footer').textContent=e.message)
+}
+</script></html>
