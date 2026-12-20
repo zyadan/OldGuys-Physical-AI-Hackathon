@@ -6,6 +6,14 @@ Dignity AI is a voice-controlled care robotics prototype. Two SO-101 arms share 
 
 The experiment uses a printed model and simulated soil. It is intended for supervised bench testing only. Never run this routine on a person.
 
+## Simulation results
+
+[Watch the 41-second demo](simulation-results/Dignity-Clean.mp4) · [See the timeline and outcome](simulation-results/)
+
+[![Care Console showing a simulated wet-wipe pass and three camera views](simulation-results/preview.jpg)](simulation-results/Dignity-Clean.mp4)
+
+During a wiping pass, the operator types “Wait, it hurts.” The simulator pauses and waits for permission to continue. Watch the right arm resume with a gentler setting, discard the wipe and return to its parking position. This recording uses the local rules planner with voice off.
+
 ## Run the simulation
 
 Use Node.js 22.6 or newer, npm and Python 3.11 or newer. From a fresh checkout, run the following commands.
