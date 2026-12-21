@@ -14,11 +14,11 @@ The experiment uses a printed model and simulated soil. It is intended for super
 
 ## Simulation results
 
-[Watch the 41-second simulation on YouTube](https://www.youtube.com/watch?v=MDYP346xzS0) · [Original MP4](simulation-results/Dignity-Clean.mp4) · [Timeline and outcome](simulation-results/)
+[Watch the 41-second simulation on YouTube](https://www.youtube.com/watch?v=TefLzLDxch4) · [Timeline and outcome](simulation-results/)
 
-<a href="https://www.youtube.com/watch?v=MDYP346xzS0"><img src="simulation-results/preview.jpg" alt="Watch the simulated wet-wipe pass with three camera views" width="400"></a>
+<a href="https://www.youtube.com/watch?v=TefLzLDxch4"><img src="simulation-results/preview.jpg" alt="Watch the simulated wet-wipe pass with three camera views" width="400"></a>
 
-At [0:23](https://www.youtube.com/watch?v=MDYP346xzS0&t=23s), the operator selects **Wait, it hurts**. The right arm pulls back and waits. At [0:29](https://www.youtube.com/watch?v=MDYP346xzS0&t=29s), the operator selects **Continue**. The arm resumes with a gentler setting, discards the wipe and parks. This simulation uses the local rules planner with voice off.
+At [0:23](https://www.youtube.com/watch?v=TefLzLDxch4&t=23s), the operator selects **Wait, it hurts**. The right arm pulls back and waits. At [0:29](https://www.youtube.com/watch?v=TefLzLDxch4&t=29s), the operator selects **Continue**. The arm resumes with a gentler setting, discards the wipe and parks. This simulation uses the local rules planner with voice off.
 
 ## Run the simulation
 
