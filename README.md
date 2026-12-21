@@ -2,6 +2,8 @@
 
 **Team OldGuys** · [Physical AI Hackathon by Hebbian Robotics & OpenAI](https://luma.com/8lkh4gy4) · Singapore
 
+**Contributors** · [Zhang ZeZhong](https://github.com/AlexanderZ3) · [ar-mine](https://github.com/ar-mine) · [YYR](https://github.com/zhangyiran0000-wq)
+
 Dignity AI is a voice-controlled care robotics prototype. Two SO-101 arms share a workstation. One supplies a clean pad, the other wipes a 3D-printed fixture and discards the pad. An operator can interrupt the routine mid-stroke, change the instructions and resume.
 
 The experiment uses a printed model and simulated soil. It is intended for supervised bench testing only. Never run this routine on a person.
