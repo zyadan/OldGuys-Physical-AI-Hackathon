@@ -20,31 +20,6 @@ The experiment uses a printed model and simulated soil. It is intended for super
 
 At [0:23](https://www.youtube.com/watch?v=TefLzLDxch4&t=23s), the operator selects **Wait, it hurts**. The right arm pulls back and waits. At [0:29](https://www.youtube.com/watch?v=TefLzLDxch4&t=29s), the operator selects **Continue**. The arm resumes with a gentler setting, discards the wipe and parks. This simulation uses the local rules planner with voice off.
 
-## Contributors
-
-<table>
-  <tr>
-    <td align="center" width="164">
-      <a href="https://github.com/AlexanderZ3">
-        <img src="https://avatars.githubusercontent.com/u/29619650?v=4&amp;s=128" width="64" height="64" alt="@AlexanderZ3"><br>
-        <strong>Zhang ZeZhong</strong>
-      </a>
-    </td>
-    <td align="center" width="164">
-      <a href="https://github.com/ar-mine">
-        <img src="https://avatars.githubusercontent.com/u/34872534?v=4&amp;s=128" width="64" height="64" alt="@ar-mine"><br>
-        <strong>ar-mine</strong>
-      </a>
-    </td>
-    <td align="center" width="164">
-      <a href="https://github.com/zhangyiran0000-wq">
-        <img src="https://avatars.githubusercontent.com/u/242020927?v=4&amp;s=128" width="64" height="64" alt="@zhangyiran0000-wq"><br>
-        <strong>YYR</strong>
-      </a>
-    </td>
-  </tr>
-</table>
-
 ## Run the simulation
 
 Use Node.js 22.6 or newer, npm and Python 3.11 or newer. From a fresh checkout, run the following commands.
